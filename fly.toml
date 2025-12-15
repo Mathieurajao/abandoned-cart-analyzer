@@ -1,0 +1,39 @@
+# fly.toml app configuration file generated for abandoned-cart-app-empty-sky-4659 on 2025-12-07T02:56:05-05:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'abandoned-cart-app-empty-sky-4659'
+primary_region = 'yyz'
+
+[build]
+
+[env]
+  HOST = '0.0.0.0'
+  PORT = '3000'
+  SCOPES = 'read_checkouts,read_customers,read_orders,read_products,write_checkouts,write_customers,write_orders,write_products'
+  SHOPIFY_API_KEY = '2ccf909fb5449a1272c47111a9f4e34d'
+  SHOPIFY_APP_URL = 'https://abandoned-cart-app-empty-sky-4659.fly.dev'
+
+[processes]
+  app = 'node ./dbsetup.js npm run docker-start'
+
+[[mounts]]
+  source = 'data'
+  destination = '/data'
+  auto_extend_size_threshold = 80
+  auto_extend_size_increment = '1GB'
+  auto_extend_size_limit = '10GB'
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = 'suspend'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+[[vm]]
+  memory = '1gb'
+  cpu_kind = 'shared'
+  cpus = 1

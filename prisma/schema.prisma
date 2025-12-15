@@ -1,13 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
-// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
-// enough when changing adapters.
-// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
   provider = "sqlite"
   url      = "file:dev.sqlite"
@@ -29,4 +23,175 @@ model Session {
   locale        String?
   collaborator  Boolean?  @default(false)
   emailVerified Boolean?  @default(false)
+}
+
+model AbandonedCart {
+  id                String        @id @default(uuid())
+  shop              String
+  checkoutId        String        @unique
+  checkoutToken     String?
+  cartToken         String?
+  customerEmail     String?
+  customerPhone     String?
+  customerId        String?
+  customerFirstName String?
+  customerLastName  String?
+  subtotalPrice     Float
+  totalPrice        Float
+  totalTax          Float?
+  currency          String
+  lineItems         String
+  status            CartStatus    @default(ABANDONED)
+  abandonedAt       DateTime      @default(now())
+  recoveredAt       DateTime?
+  convertedOrderId  String?
+  contactAttempts   Int           @default(0)
+  lastContactedAt   DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  checkoutUrl       String?
+  interactions      Interaction[]
+  offers            Offer[]
+
+  @@index([shop])
+  @@index([status])
+  @@index([customerEmail])
+}
+
+model Offer {
+  id                   String        @id @default(uuid())
+  abandonedCartId      String
+  offerType            OfferType
+  discountType         String?
+  discountValue        Float?
+  discountCode         String?
+  giftProductId        String?
+  giftProductTitle     String?
+  giftProductVariantId String?
+  giftCardValue        Float?
+  giftCardCode         String?
+  originalMargin       Float
+  projectedMargin      Float
+  marginImpactPercent  Float
+  cashbackValue        Float?
+  cashbackMultiplier   Float?
+  status               OfferStatus   @default(PENDING)
+  presentedAt          DateTime?
+  sentAt               DateTime?
+  acceptedAt           DateTime?
+  declinedAt           DateTime?
+  expiresAt            DateTime?
+  shopifyDiscountId    String?
+  aiRationale          String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  abandonedCart        AbandonedCart @relation(fields: [abandonedCartId], references: [id], onDelete: Cascade)
+
+  @@index([abandonedCartId])
+  @@index([status])
+}
+
+model Interaction {
+  id                String          @id @default(uuid())
+  abandonedCartId   String
+  agentId           String?
+  agentName         String?
+  interactionType   InteractionType
+  channel           String
+  customerMessage   String?
+  agentMessage      String?
+  aiSuggestion      String?
+  qualificationData String?
+  outcome           String?
+  notes             String?
+  createdAt         DateTime        @default(now())
+  abandonedCart     AbandonedCart   @relation(fields: [abandonedCartId], references: [id], onDelete: Cascade)
+
+  @@index([abandonedCartId])
+  @@index([agentId])
+}
+
+model ProductMargin {
+  id                 String   @id @default(uuid())
+  shop               String
+  productId          String
+  variantId          String?
+  costPrice          Float
+  retailPrice        Float
+  marginPercent      Float
+  minMarginPercent   Float    @default(20)
+  maxDiscountPercent Float    @default(30)
+  productTitle       String?
+  variantTitle       String?
+  sku                String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([shop, productId, variantId])
+  @@index([shop])
+}
+
+model CashbackConfig {
+  id                 String   @id @default(uuid())
+  shop               String   @unique
+  baseRate           Float    @default(5.0)
+  spendMultiplier    Float    @default(1.0)
+  giftMultiplier     Float    @default(0.8)
+  withdrawMultiplier Float    @default(0.5)
+  enabled            Boolean  @default(true)
+  expirationDays     Int      @default(365)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model CopilotConversation {
+  id              String    @id @default(uuid())
+  abandonedCartId String
+  agentId         String?
+  messages        String
+  suggestions     String?
+  sessionStarted  DateTime  @default(now())
+  sessionEnded    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([abandonedCartId])
+  @@index([agentId])
+}
+
+enum CartStatus {
+  ABANDONED
+  CONTACTED
+  IN_RECOVERY
+  CONVERTED
+  LOST
+}
+
+enum OfferType {
+  SHIPPING_DISCOUNT
+  ORDER_DISCOUNT
+  FREE_GIFT
+  GIFT_SET
+  GIFT_CARD
+  CASHBACK
+  COMBO
+}
+
+enum OfferStatus {
+  PENDING
+  PRESENTED
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum InteractionType {
+  QUALIFICATION
+  OBJECTION_HANDLING
+  OFFER_PRESENTATION
+  NEGOTIATION
+  EDUCATION
+  FOLLOW_UP
+  CLOSING
 }

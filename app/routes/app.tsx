@@ -10,9 +10,16 @@ import { authenticate } from "../shopify.server";
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
+  try {
+    console.log("[App Layout] Authenticating request...");
+    const auth = await authenticate.admin(request);
+    console.log("[App Layout] Authentication successful");
 
-  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+    return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+  } catch (error) {
+    console.error("[App Layout] Authentication error:", error);
+    throw error;
+  }
 };
 
 export default function App() {
@@ -22,9 +29,11 @@ export default function App() {
     <AppProvider isEmbeddedApp apiKey={apiKey}>
       <NavMenu>
         <Link to="/app" rel="home">
-          Home
+          Dashboard
         </Link>
-        <Link to="/app/additional">Additional page</Link>
+        <Link to="/app/carts">Abandoned Carts</Link>
+        <Link to="/app/team">Team</Link>
+        <Link to="/app/settings">Settings</Link>
       </NavMenu>
       <Outlet />
     </AppProvider>
