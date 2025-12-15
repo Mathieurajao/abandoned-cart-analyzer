@@ -65,7 +65,7 @@
     "eslint-config-prettier": "^10.0.1",
     "prettier": "^3.2.4",
     "typescript": "^5.2.2",
-    "vite": "^6.2.2"
+    "vite": "^7.2.4"
   },
   "engines": {
     "node": "^18.20 || ^20.10 || >=21.0.0"
